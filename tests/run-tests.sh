@@ -458,6 +458,35 @@ wait_for_http "${ANOM}" || die "${ANOM_NAME} did not start serving"
 assert_status 200 "attack stays under a very high inbound threshold" \
   "${ANOM}" "/?search=%3Cscript%3Ealert%281%29%3C%2Fscript%3E"
 
+group "CRS HTTP policy lists (ALLOWED_*, RESTRICTED_*)"
+
+# Space-separated values must work with every CRS version: from 4.31.0 they
+# are converted to the pipe format. If a value is ignored, the request that
+# only it blocks passes; if it is written in the wrong format, GET is blocked
+# too. RESTRICTED_HEADERS is the old name of RESTRICTED_HEADERS_BASIC.
+start_waf allowed "ALLOWED_METHODS=GET HEAD" \
+  "ALLOWED_HTTP_VERSIONS=HTTP/1.1 HTTP/2 HTTP/2.0" \
+  "RESTRICTED_EXTENSIONS=.bak/" \
+  "RESTRICTED_HEADERS=/x-forbidden/" \
+  "ALLOWED_REQUEST_CONTENT_TYPE_CHARSET=|utf-8|"
+ALLOWED_NAME="${WAF_NAME}"
+ALLOWED="${WAF_ENDPOINT}"
+wait_for_http "${ALLOWED}" || die "${ALLOWED_NAME} did not start serving"
+assert_status 200 "allowed method passes" "${ALLOWED}" "/"
+assert_status 403 "method outside ALLOWED_METHODS is blocked" \
+  "${ALLOWED}" "/" -X POST -d "a=b"
+assert_status 403 "version outside ALLOWED_HTTP_VERSIONS is blocked" \
+  "${ALLOWED}" "/" --http1.0
+assert_status 403 "RESTRICTED_EXTENSIONS entry is blocked" "${ALLOWED}" "/a.bak"
+assert_status 200 "CRS default extension not in RESTRICTED_EXTENSIONS passes" \
+  "${ALLOWED}" "/a.sql"
+assert_status 403 "RESTRICTED_HEADERS entry is blocked" \
+  "${ALLOWED}" "/" -H "X-Forbidden: 1"
+assert_status 403 "charset outside ALLOWED_REQUEST_CONTENT_TYPE_CHARSET is blocked" \
+  "${ALLOWED}" "/" -H "Content-Type: application/json; charset=iso-8859-1"
+assert_status 200 "charset in ALLOWED_REQUEST_CONTENT_TYPE_CHARSET passes" \
+  "${ALLOWED}" "/" -H "Content-Type: application/json; charset=utf-8"
+
 group "Custom rules from /opt/coraza/rules.d"
 
 cat > "${TMP_DIR}/custom.conf" <<'RULE'

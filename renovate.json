@@ -3,6 +3,7 @@
   "extends": [
     "github>coreruleset/renovate-config"
   ],
+  "prCreation": "immediate",
   "customManagers": [
     {
       "description": "Bake file and compose build args",
@@ -139,6 +140,26 @@
         "nginxinc/nginx-unprivileged"
       ],
       "allowedVersions": "/^\\d+\\.\\d*[02468]\\.\\d+$/"
+    },
+    {
+      "description": "Base images ship security fixes: keep them in their own PR and do not wait for the daily schedule",
+      "matchDepNames": [
+        "httpd",
+        "nginxinc/nginx-unprivileged",
+        "caddy"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "base images",
+      "groupSlug": "base-images",
+      "schedule": [
+        "at any time"
+      ],
+      "minimumReleaseAge": "6 hours",
+      "automerge": false,
+      "commitMessageSuffix": ""
     }
   ]
 }

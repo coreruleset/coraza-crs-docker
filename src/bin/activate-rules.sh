@@ -8,6 +8,41 @@ if [ -n "${MANUAL_MODE}" ]; then
   return; # Don't use exit on a sourced script
 fi
 
+# CRS 4.31.0 changed tx.allowed_methods and tx.allowed_http_versions from
+# space-separated values (`GET HEAD`) to pipe-enclosed entries (`|GET| |HEAD|`).
+# Rules 911100 and 920430 now look for `|<value>|`, so an old-style value
+# blocks every request. Read the format from the commented default in
+# crs-setup.conf, so this works with every CRS version.
+# normalize_value <tx var name> <value>
+normalize_value() {
+  case "${2}" in
+  *"|"*) ;;
+  *)
+    if grep -Fq "tx.${1}=|" "${setup_conf_path}"; then
+      # set -f: don't expand globs while splitting the value into words
+      (
+        set -f
+        result=""
+        for token in ${2}; do
+          result="${result:+${result} }|${token}|"
+        done
+        printf '%s\n' "${result}"
+      )
+      return
+    fi
+    ;;
+  esac
+  printf '%s\n' "${2}"
+}
+
+# set_tx <rule id> <tx var> <value>: uncomment the commented default SecAction
+# <rule id> in crs-setup.conf and set 'tx.<tx var>' to <value>, whatever the
+# default value is. The value is escaped for sed; newlines become spaces.
+set_tx() {
+  value="$(printf '%s' "${3}" | tr '\n' ' ' | sed 's/[\\&/]/\\&/g')"
+  sed -z -E -i 's/#SecAction[^"]+"id:'"${1}"'.*\x27tx\.'"${2}"'=[^"]*\x27\"/SecAction \\\n  \"id:'"${1}"', \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.'"${2}"'='"${value}"'\x27\"/' "${setup_conf_path}"
+}
+
 # Paranoia Level
 sed -z -E -i 's/#SecAction[^"]+"id:900000.*tx\.paranoia_level=1\"/SecAction \\\n  \"id:900000, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:tx.paranoia_level='"${PARANOIA}"'\"/' "${setup_conf_path}"
 
@@ -36,37 +71,40 @@ sed -z -E -i 's/#SecAction[^"]+"id:900110.*tx\.outbound_anomaly_score_threshold=
 
 # HTTP methods that a client is allowed to use.
 if [ -n "${ALLOWED_METHODS}" ]; then
-  sed -z -E -i 's/#SecAction[^"]+"id:900200.*\x27tx\.allowed_methods=[[:upper:][:space:]]*\x27\"/SecAction \\\n  \"id:900200, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_methods='"${ALLOWED_METHODS}"'\x27\"/' "${setup_conf_path}"
+  set_tx 900200 allowed_methods "$(normalize_value allowed_methods "${ALLOWED_METHODS}")"
 fi
 
 # Content-Types that a client is allowed to send in a request.
 if [ -n "${ALLOWED_REQUEST_CONTENT_TYPE}" ]; then
-  sed -z -E -i 's;#SecAction[^"]+"id:900220.*\x27tx\.allowed_request_content_type=[[:lower:][:space:]|+/-]*\x27\";SecAction \\\n  \"id:900220, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_request_content_type='"${ALLOWED_REQUEST_CONTENT_TYPE}"'\x27\";' "${setup_conf_path}"
+  set_tx 900220 allowed_request_content_type "${ALLOWED_REQUEST_CONTENT_TYPE}"
 fi
 
 # Content-Types charsets that a client is allowed to send in a request.
 if [ -n "${ALLOWED_REQUEST_CONTENT_TYPE_CHARSET}" ]; then
-  sed -z -E -i 's/#SecAction[^"]+"id:900280.*\x27tx\.allowed_request_content_type_charset=[[:lower:][:digit:]|-]*\x27\"/SecAction \\\n  \"id:900280, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_request_content_type_charset='"${ALLOWED_REQUEST_CONTENT_TYPE_CHARSET}"'\x27\"/' "${setup_conf_path}"
+  set_tx 900280 allowed_request_content_type_charset "${ALLOWED_REQUEST_CONTENT_TYPE_CHARSET}"
 fi
 
 # Allowed HTTP versions.
 if [ -n "${ALLOWED_HTTP_VERSIONS}" ]; then
-  sed -z -E -i 's|#SecAction[^"]+"id:900230.*\x27tx\.allowed_http_versions=[HTP012[:space:]/.]*\x27\"|SecAction \\\n  \"id:900230, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_http_versions='"${ALLOWED_HTTP_VERSIONS}"'\x27\"|' "${setup_conf_path}"
+  set_tx 900230 allowed_http_versions "$(normalize_value allowed_http_versions "${ALLOWED_HTTP_VERSIONS}")"
 fi
 
 # Forbidden file extensions.
 if [ -n "${RESTRICTED_EXTENSIONS}" ]; then
-  sed -z -E -i 's|#SecAction[^"]+"id:900240.*\x27tx\.restricted_extensions=[[:lower:][:space:]./]*\/\x27\"|SecAction \\\n  \"id:900240, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.restricted_extensions='"${RESTRICTED_EXTENSIONS}"'\x27\"|' "${setup_conf_path}"
+  set_tx 900240 restricted_extensions "${RESTRICTED_EXTENSIONS}"
 fi
 
-# Forbidden request headers.
-if [ -n "${RESTRICTED_HEADERS}" ]; then
-  sed -z -E -i 's|#SecAction[^"]+"id:900250.*\x27tx\.restricted_headers=[[:lower:][:space:]/-]*\x27\"|SecAction \\\n  \"id:900250, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.restricted_headers='"${RESTRICTED_HEADERS}"'\x27\"|' "${setup_conf_path}"
+# Forbidden request headers. RESTRICTED_HEADERS is the old name of
+# RESTRICTED_HEADERS_BASIC, from before CRS v4 split the list in two.
+RESTRICTED_HEADERS_BASIC="${RESTRICTED_HEADERS_BASIC:-${RESTRICTED_HEADERS}}"
+# Request headers that are always forbidden.
+if [ -n "${RESTRICTED_HEADERS_BASIC}" ]; then
+  set_tx 900250 restricted_headers_basic "${RESTRICTED_HEADERS_BASIC}"
 fi
 
-# File extensions considered static files.
-if [ -n "${STATIC_EXTENSIONS}" ]; then
-  sed -z -E -i 's|#SecAction[^"]+"id:900260.*\x27tx\.static_extensions=/[[:lower:][:space:]/.]*\x27\"|SecAction \\\n  \"id:900260, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.static_extensions='"${STATIC_EXTENSIONS}"'\x27\"|' "${setup_conf_path}"
+# Request headers forbidden from paranoia level 2.
+if [ -n "${RESTRICTED_HEADERS_EXTENDED}" ]; then
+  set_tx 900255 restricted_headers_extended "${RESTRICTED_HEADERS_EXTENDED}"
 fi
 
 # Block request if number of arguments is too high
