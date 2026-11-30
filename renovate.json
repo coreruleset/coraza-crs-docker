@@ -6,14 +6,14 @@
   "prCreation": "immediate",
   "customManagers": [
     {
-      "description": "Bake file and compose build args",
+      "description": "Bake file and compose build args and base images",
       "customType": "regex",
       "managerFilePatterns": [
         "/^docker-bake\\.hcl$/",
         "/^docker-compose\\.yaml$/"
       ],
       "matchStrings": [
-        "depName=(?<depName>[^\\s]+)(?:\\s+packageName=(?<packageName>[^\\s]+))?\\s+datasource=(?<datasource>[^\\s]+)\\s+[^\"]+\"(?<currentValue>[^\"]+)\""
+        "depName=(?<depName>[^\\s]+)(?:\\s+packageName=(?<packageName>[^\\s]+))?\\s+datasource=(?<datasource>[^\\s]+)\\s+[^\"]+\"(?:docker-image://[^:\"]+:)?(?<currentValue>[^\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""
       ]
     },
     {
@@ -28,42 +28,6 @@
       "depNameTemplate": "coreruleset-v4-lts",
       "packageNameTemplate": "coreruleset/coreruleset",
       "datasourceTemplate": "github-releases"
-    },
-    {
-      "description": "Docs: caddy",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^README\\.md$/"
-      ],
-      "matchStrings": [
-        "\\| `CADDY_VERSION` \\| `(?<currentValue>[^`]+)`"
-      ],
-      "depNameTemplate": "caddy",
-      "datasourceTemplate": "docker"
-    },
-    {
-      "description": "Docs: nginx",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^README\\.md$/"
-      ],
-      "matchStrings": [
-        "\\| `NGINX_VERSION` \\| `(?<currentValue>[^`]+)`"
-      ],
-      "depNameTemplate": "nginxinc/nginx-unprivileged",
-      "datasourceTemplate": "docker"
-    },
-    {
-      "description": "Docs: httpd",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^README\\.md$/"
-      ],
-      "matchStrings": [
-        "\\| `HTTPD_VERSION` \\| `(?<currentValue>[^`]+)`"
-      ],
-      "depNameTemplate": "httpd",
-      "datasourceTemplate": "docker"
     },
     {
       "description": "Docs: libcoraza",
@@ -150,7 +114,8 @@
       ],
       "matchUpdateTypes": [
         "minor",
-        "patch"
+        "patch",
+        "digest"
       ],
       "groupName": "base images",
       "groupSlug": "base-images",

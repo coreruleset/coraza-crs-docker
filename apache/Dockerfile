@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 
-ARG HTTPD_VERSION="2.4"
-ARG GOLANG_VERSION="1.27@sha256:3680233e3204827fbdc66088528ae6d4b3d034f51d03a99d454f6de034888244"
+# The base images (FROM golang-base, httpd-base) are named build contexts that
+# docker-bake.hcl pins by digest. Build with bake.
 
 ## Stage 1: Build libcoraza from source
-FROM golang:${GOLANG_VERSION} AS go-builder
+FROM golang-base AS go-builder
 
 ARG LIBCORAZA_VERSION="n/a"
 # Go build tags for Coraza. coraza.rule.no_regex_multiline stops @rx from
@@ -39,7 +39,7 @@ RUN set -eux; \
     cp coraza/coraza.h /usr/local/include/coraza/
 
 ## Stage 2: Build Apache module
-FROM httpd:${HTTPD_VERSION} AS apache-builder
+FROM httpd-base AS apache-builder
 
 ARG CORAZA_APACHE_VERSION="n/a"
 
@@ -94,7 +94,7 @@ RUN set -eux; \
     cp /var/tmp/owasp-crs/crs-setup.conf.example /opt/coraza/config/crs-setup.conf
 
 ## Stage 4: Runtime
-FROM httpd:${HTTPD_VERSION}
+FROM httpd-base
 
 COPY --from=go-builder /usr/local/lib/libcoraza.so /usr/local/lib/
 COPY --from=apache-builder /usr/local/apache2/modules/mod_coraza.so /usr/local/apache2/modules/
