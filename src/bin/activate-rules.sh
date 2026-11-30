@@ -8,6 +8,39 @@ if [ -n "${MANUAL_MODE}" ]; then
   return; # Don't use exit on a sourced script
 fi
 
+# CRS 4.31.0 changed tx.allowed_methods and tx.allowed_http_versions from
+# space-separated values (`GET HEAD`) to pipe-enclosed entries (`|GET| |HEAD|`).
+# Rules 911100 and 920430 now look for `|<value>|`, so an old-style value
+# blocks every request. Read the format from the commented default in
+# crs-setup.conf, so this works with every CRS version.
+# normalize_value <tx var name> <value>
+normalize_value() {
+  case "${2}" in
+  *"|"*) ;;
+  *)
+    if grep -Fq "tx.${1}=|" "${setup_conf_path}"; then
+      # set -f: don't expand globs while splitting the value into words
+      (
+        set -f
+        result=""
+        for token in ${2}; do
+          result="${result:+${result} }|${token}|"
+        done
+        printf '%s\n' "${result}"
+      )
+      return
+    fi
+    ;;
+  esac
+  printf '%s\n' "${2}"
+}
+
+# sed_escape <value>: make a value safe as sed replacement text for any of the
+# delimiters used below (/ | ;). Newlines become spaces.
+sed_escape() {
+  printf '%s' "${1}" | tr '\n' ' ' | sed 's/[\\&/|;]/\\&/g'
+}
+
 # Paranoia Level
 sed -z -E -i 's/#SecAction[^"]+"id:900000.*tx\.paranoia_level=1\"/SecAction \\\n  \"id:900000, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:tx.paranoia_level='"${PARANOIA}"'\"/' "${setup_conf_path}"
 
@@ -36,7 +69,8 @@ sed -z -E -i 's/#SecAction[^"]+"id:900110.*tx\.outbound_anomaly_score_threshold=
 
 # HTTP methods that a client is allowed to use.
 if [ -n "${ALLOWED_METHODS}" ]; then
-  sed -z -E -i 's/#SecAction[^"]+"id:900200.*\x27tx\.allowed_methods=[[:upper:][:space:]]*\x27\"/SecAction \\\n  \"id:900200, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_methods='"${ALLOWED_METHODS}"'\x27\"/' "${setup_conf_path}"
+  value="$(sed_escape "$(normalize_value allowed_methods "${ALLOWED_METHODS}")")"
+  sed -z -E -i 's/#SecAction[^"]+"id:900200.*\x27tx\.allowed_methods=[^"]*\x27\"/SecAction \\\n  \"id:900200, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_methods='"${value}"'\x27\"/' "${setup_conf_path}"
 fi
 
 # Content-Types that a client is allowed to send in a request.
@@ -51,7 +85,8 @@ fi
 
 # Allowed HTTP versions.
 if [ -n "${ALLOWED_HTTP_VERSIONS}" ]; then
-  sed -z -E -i 's|#SecAction[^"]+"id:900230.*\x27tx\.allowed_http_versions=[HTP012[:space:]/.]*\x27\"|SecAction \\\n  \"id:900230, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_http_versions='"${ALLOWED_HTTP_VERSIONS}"'\x27\"|' "${setup_conf_path}"
+  value="$(sed_escape "$(normalize_value allowed_http_versions "${ALLOWED_HTTP_VERSIONS}")")"
+  sed -z -E -i 's|#SecAction[^"]+"id:900230.*\x27tx\.allowed_http_versions=[^"]*\x27\"|SecAction \\\n  \"id:900230, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_http_versions='"${value}"'\x27\"|' "${setup_conf_path}"
 fi
 
 # Forbidden file extensions.

@@ -458,6 +458,20 @@ wait_for_http "${ANOM}" || die "${ANOM_NAME} did not start serving"
 assert_status 200 "attack stays under a very high inbound threshold" \
   "${ANOM}" "/?search=%3Cscript%3Ealert%281%29%3C%2Fscript%3E"
 
+group "CRS allowed methods and versions (ALLOWED_METHODS, ALLOWED_HTTP_VERSIONS)"
+
+# Space-separated values must work with every CRS version: from 4.31.0 they
+# are converted to the pipe format. If the value is ignored, POST passes; if
+# it is written in the wrong format, GET is blocked too.
+start_waf allowed "ALLOWED_METHODS=GET HEAD" \
+  "ALLOWED_HTTP_VERSIONS=HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0"
+ALLOWED_NAME="${WAF_NAME}"
+ALLOWED="${WAF_ENDPOINT}"
+wait_for_http "${ALLOWED}" || die "${ALLOWED_NAME} did not start serving"
+assert_status 200 "allowed method passes" "${ALLOWED}" "/"
+assert_status 403 "method outside ALLOWED_METHODS is blocked" \
+  "${ALLOWED}" "/" -X POST -d "a=b"
+
 group "Custom rules from /opt/coraza/rules.d"
 
 cat > "${TMP_DIR}/custom.conf" <<'RULE'
