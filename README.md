@@ -135,6 +135,11 @@ curl "http://localhost:8081/?id=1%20AND%201=1"
 | ANOMALY_OUTBOUND | `4` | Outbound anomaly score threshold |
 | BLOCKING_PARANOIA | `1` | CRS Paranoia Level for blocking |
 | CRS_ENABLE_TEST_MARKER | (unset) | Set to `1` to add the marker rule (`id:999999`) used by the CRS regression tests. See [Running the CRS regression tests](#running-the-crs-regression-tests) |
+| ALLOWED_METHODS | CRS default | Space-separated list of allowed HTTP methods, e.g. `GET HEAD POST OPTIONS`. Converted to the pipe format (`\|GET\| \|HEAD\|`) that CRS 4.31.0 and later expect |
+| ALLOWED_HTTP_VERSIONS | CRS default | Space-separated list of allowed HTTP versions, e.g. `HTTP/1.1 HTTP/2 HTTP/2.0`. Converted like `ALLOWED_METHODS` |
+| RESTRICTED_EXTENSIONS | CRS default | Forbidden file extensions, e.g. `.bak/ .sql/` |
+| RESTRICTED_HEADERS_BASIC | CRS default | Request headers that are always forbidden, e.g. `/proxy/ /if/`. `RESTRICTED_HEADERS` is accepted as an older name |
+| RESTRICTED_HEADERS_EXTENDED | CRS default | Request headers forbidden from paranoia level 2, e.g. `/accept-charset/` |
 
 ### Web Server Specific
 
