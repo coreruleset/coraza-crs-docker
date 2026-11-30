@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 
-ARG NGINX_VERSION="1.30.7@sha256:7fad6c0dff97965adbddf28027d934b111fc0221a554315dc274712f3fba24d3"
-ARG GOLANG_VERSION="1.27@sha256:3680233e3204827fbdc66088528ae6d4b3d034f51d03a99d454f6de034888244"
+# The base images (FROM golang-base, nginx-base) are named build contexts that
+# docker-bake.hcl pins by digest. Build with bake.
 
 ## Stage 1: Build libcoraza from source
-FROM golang:${GOLANG_VERSION} AS go-builder
+FROM golang-base AS go-builder
 
 ARG LIBCORAZA_VERSION="n/a"
 # Go build tags for Coraza. coraza.rule.no_regex_multiline stops @rx from
@@ -39,9 +39,10 @@ RUN set -eux; \
     cp coraza/coraza.h /usr/local/include/coraza/
 
 ## Stage 2: Build nginx module
-FROM nginx:${NGINX_VERSION} AS nginx-builder
+# Build with the runtime image, so the module matches the nginx it is loaded
+# by. The image sets NGINX_VERSION, which selects the nginx source below.
+FROM nginx-base AS nginx-builder
 
-ARG NGINX_VERSION
 ARG CORAZA_NGINX_VERSION="n/a"
 
 USER root
@@ -105,7 +106,7 @@ RUN set -eux; \
     curl -fsSL https://ssl-config.mozilla.org/ffdhe4096.txt -o /usr/share/TLS/dhparam-4096.pem
 
 ## Stage 4: Runtime (unprivileged image)
-FROM nginxinc/nginx-unprivileged:${NGINX_VERSION}
+FROM nginx-base
 
 USER root
 

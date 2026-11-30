@@ -16,9 +16,19 @@ variable "crs-versions" {
     ]
 }
 
-variable "caddy-version" {
+# Base images are pinned by digest as well as by tag, so that an image that is
+# re-pushed under the same tag (e.g. with security fixes) gets a Renovate PR,
+# and thus a new release. Every image has its own digest, so every image has
+# its own variable. The value is "<tag>@<digest>"; bake passes it to the
+# Dockerfile as a named build context (FROM caddy-base, FROM golang-base, ...).
+variable "caddy-image" {
     # renovate: depName=caddy datasource=docker
-    default = "2.11.9"
+    default = "2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b"
+}
+
+variable "caddy-builder-image" {
+    # renovate: depName=caddy datasource=docker
+    default = "2.11.9-builder@sha256:cda07fe9d82728c7ac44d844306d435e98131423dc7b114f05a8a8ecfff94707"
 }
 
 variable "coraza-caddy-version" {
@@ -34,9 +44,9 @@ variable "coraza-build-tags" {
     default = "coraza.rule.no_regex_multiline"
 }
 
-variable "golang-version" {
+variable "golang-image" {
     # renovate: depName=golang datasource=docker
-    default = "1.27"
+    default = "1.27@sha256:5f1b98fa02fe396ebce2a0227a0e08309e11792915b9dd2e1f71053d7e7e6666"
 }
 
 variable "libcoraza-version" {
@@ -54,14 +64,14 @@ variable "coraza-apache-version" {
     default = "0.22.0"
 }
 
-variable "nginx-version" {
+variable "nginx-image" {
     # renovate: depName=nginxinc/nginx-unprivileged datasource=docker
-    default = "1.30.6"
+    default = "1.30.6@sha256:ec0f7ecb1fbd84959ac114e65fb36074ffc97d4d51db0f18ee925162d889dcef"
 }
 
-variable "httpd-version" {
+variable "httpd-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4"
+    default = "2.4@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959"
 }
 
 
@@ -128,7 +138,6 @@ target "platforms-base" {
         "org.opencontainers.image.source" = "https://github.com/coreruleset/coraza-crs-docker"
     }
     args = {
-        CADDY_VERSION = "${caddy-version}"
         CORAZA_CADDY_VERSION = "${coraza-caddy-version}"
         CORAZA_BUILD_TAGS = "${coraza-build-tags}"
     }
@@ -142,6 +151,10 @@ target "caddy-alpine" {
     name = "caddy-alpine-${crs_entry.tag}"
     context="."
     dockerfile="caddy/Dockerfile"
+    contexts = {
+        caddy-base = "docker-image://caddy:${caddy-image}"
+        caddy-builder = "docker-image://caddy:${caddy-builder-image}"
+    }
     args = {
         CRS_VERSION = crs_entry.version
     }
@@ -161,12 +174,14 @@ target "nginx" {
     context="."
     dockerfile="nginx/Dockerfile"
     platforms = ["linux/amd64", "linux/arm64"]
+    contexts = {
+        golang-base = "docker-image://golang:${golang-image}"
+        nginx-base = "docker-image://nginxinc/nginx-unprivileged:${nginx-image}"
+    }
     args = {
         CRS_VERSION = crs_entry.version
-        GOLANG_VERSION = "${golang-version}"
         LIBCORAZA_VERSION = "${libcoraza-version}"
         CORAZA_NGINX_VERSION = "${coraza-nginx-version}"
-        NGINX_VERSION = "${nginx-version}"
     }
     tags = concat(
         tag("nginx"),
@@ -184,12 +199,14 @@ target "apache" {
     context="."
     dockerfile="apache/Dockerfile"
     platforms = ["linux/amd64", "linux/arm64"]
+    contexts = {
+        golang-base = "docker-image://golang:${golang-image}"
+        httpd-base = "docker-image://httpd:${httpd-image}"
+    }
     args = {
         CRS_VERSION = crs_entry.version
-        GOLANG_VERSION = "${golang-version}"
         LIBCORAZA_VERSION = "${libcoraza-version}"
         CORAZA_APACHE_VERSION = "${coraza-apache-version}"
-        HTTPD_VERSION = "${httpd-version}"
     }
     tags = concat(
         tag("apache"),

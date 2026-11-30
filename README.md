@@ -248,14 +248,19 @@ The following configuration paths are shared across all variants:
 | Variable | Default | Description |
 | -------- | ------- | ----------- |
 | `CRS_VERSION` | `4.25.2` | OWASP CRS release version (LTS) |
-| `CADDY_VERSION` | `2.11.9` | Caddy Docker tag (caddy variant) |
-| `NGINX_VERSION` | `1.30.6` | nginx image version (nginx variant) |
-| `HTTPD_VERSION` | `2.4` | httpd image version (apache variant) |
 | `LIBCORAZA_VERSION` | `v1.8.1` | libcoraza release (nginx/apache variants) |
 | `CORAZA_CADDY_VERSION` | `v2.6.2` | coraza-caddy release (caddy variant) |
 | `CORAZA_NGINX_VERSION` | `0.23.0` | coraza-nginx release (nginx variant) |
 | `CORAZA_APACHE_VERSION` | `0.22.0` | coraza-apache release (apache variant) |
 | `CORAZA_BUILD_TAGS` | `coraza.rule.no_regex_multiline` | Go build tags Coraza is compiled with, comma-separated (all variants) |
+
+The base images (Caddy, nginx, httpd and the Go builder) are not build
+arguments. `docker-bake.hcl` pins each one by tag and digest (`caddy-image`,
+`nginx-image`, `httpd-image`, `golang-image`, ...) and passes it to the
+Dockerfile as a named build context, so a base image that is re-pushed under
+the same tag still produces a Renovate update and a new release. To build on
+another base image, override its context, e.g.
+`docker buildx bake --set nginx-latest.contexts.nginx-base=docker-image://nginxinc/nginx-unprivileged:1.30.7`.
 
 ## Building
 
