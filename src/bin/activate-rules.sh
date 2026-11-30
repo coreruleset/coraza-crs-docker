@@ -35,10 +35,12 @@ normalize_value() {
   printf '%s\n' "${2}"
 }
 
-# sed_escape <value>: make a value safe as sed replacement text for any of the
-# delimiters used below (/ | ;). Newlines become spaces.
-sed_escape() {
-  printf '%s' "${1}" | tr '\n' ' ' | sed 's/[\\&/|;]/\\&/g'
+# set_tx <rule id> <tx var> <value>: uncomment the commented default SecAction
+# <rule id> in crs-setup.conf and set 'tx.<tx var>' to <value>, whatever the
+# default value is. The value is escaped for sed; newlines become spaces.
+set_tx() {
+  value="$(printf '%s' "${3}" | tr '\n' ' ' | sed 's/[\\&/]/\\&/g')"
+  sed -z -E -i 's/#SecAction[^"]+"id:'"${1}"'.*\x27tx\.'"${2}"'=[^"]*\x27\"/SecAction \\\n  \"id:'"${1}"', \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.'"${2}"'='"${value}"'\x27\"/' "${setup_conf_path}"
 }
 
 # Paranoia Level
@@ -69,30 +71,27 @@ sed -z -E -i 's/#SecAction[^"]+"id:900110.*tx\.outbound_anomaly_score_threshold=
 
 # HTTP methods that a client is allowed to use.
 if [ -n "${ALLOWED_METHODS}" ]; then
-  value="$(sed_escape "$(normalize_value allowed_methods "${ALLOWED_METHODS}")")"
-  sed -z -E -i 's/#SecAction[^"]+"id:900200.*\x27tx\.allowed_methods=[^"]*\x27\"/SecAction \\\n  \"id:900200, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_methods='"${value}"'\x27\"/' "${setup_conf_path}"
+  set_tx 900200 allowed_methods "$(normalize_value allowed_methods "${ALLOWED_METHODS}")"
 fi
 
 # Content-Types that a client is allowed to send in a request.
 if [ -n "${ALLOWED_REQUEST_CONTENT_TYPE}" ]; then
-  sed -z -E -i 's;#SecAction[^"]+"id:900220.*\x27tx\.allowed_request_content_type=[[:lower:][:space:]|+/-]*\x27\";SecAction \\\n  \"id:900220, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_request_content_type='"${ALLOWED_REQUEST_CONTENT_TYPE}"'\x27\";' "${setup_conf_path}"
+  set_tx 900220 allowed_request_content_type "${ALLOWED_REQUEST_CONTENT_TYPE}"
 fi
 
 # Content-Types charsets that a client is allowed to send in a request.
 if [ -n "${ALLOWED_REQUEST_CONTENT_TYPE_CHARSET}" ]; then
-  sed -z -E -i 's/#SecAction[^"]+"id:900280.*\x27tx\.allowed_request_content_type_charset=[[:lower:][:digit:]|-]*\x27\"/SecAction \\\n  \"id:900280, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_request_content_type_charset='"${ALLOWED_REQUEST_CONTENT_TYPE_CHARSET}"'\x27\"/' "${setup_conf_path}"
+  set_tx 900280 allowed_request_content_type_charset "${ALLOWED_REQUEST_CONTENT_TYPE_CHARSET}"
 fi
 
 # Allowed HTTP versions.
 if [ -n "${ALLOWED_HTTP_VERSIONS}" ]; then
-  value="$(sed_escape "$(normalize_value allowed_http_versions "${ALLOWED_HTTP_VERSIONS}")")"
-  sed -z -E -i 's|#SecAction[^"]+"id:900230.*\x27tx\.allowed_http_versions=[^"]*\x27\"|SecAction \\\n  \"id:900230, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.allowed_http_versions='"${value}"'\x27\"|' "${setup_conf_path}"
+  set_tx 900230 allowed_http_versions "$(normalize_value allowed_http_versions "${ALLOWED_HTTP_VERSIONS}")"
 fi
 
 # Forbidden file extensions.
 if [ -n "${RESTRICTED_EXTENSIONS}" ]; then
-  value="$(sed_escape "${RESTRICTED_EXTENSIONS}")"
-  sed -z -E -i 's|#SecAction[^"]+"id:900240.*\x27tx\.restricted_extensions=[^"]*\x27\"|SecAction \\\n  \"id:900240, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.restricted_extensions='"${value}"'\x27\"|' "${setup_conf_path}"
+  set_tx 900240 restricted_extensions "${RESTRICTED_EXTENSIONS}"
 fi
 
 # Forbidden request headers. RESTRICTED_HEADERS is the old name of
@@ -100,14 +99,12 @@ fi
 RESTRICTED_HEADERS_BASIC="${RESTRICTED_HEADERS_BASIC:-${RESTRICTED_HEADERS}}"
 # Request headers that are always forbidden.
 if [ -n "${RESTRICTED_HEADERS_BASIC}" ]; then
-  value="$(sed_escape "${RESTRICTED_HEADERS_BASIC}")"
-  sed -z -E -i 's|#SecAction[^"]+"id:900250.*\x27tx\.restricted_headers_basic=[^"]*\x27\"|SecAction \\\n  \"id:900250, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.restricted_headers_basic='"${value}"'\x27\"|' "${setup_conf_path}"
+  set_tx 900250 restricted_headers_basic "${RESTRICTED_HEADERS_BASIC}"
 fi
 
 # Request headers forbidden from paranoia level 2.
 if [ -n "${RESTRICTED_HEADERS_EXTENDED}" ]; then
-  value="$(sed_escape "${RESTRICTED_HEADERS_EXTENDED}")"
-  sed -z -E -i 's|#SecAction[^"]+"id:900255.*\x27tx\.restricted_headers_extended=[^"]*\x27\"|SecAction \\\n  \"id:900255, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.restricted_headers_extended='"${value}"'\x27\"|' "${setup_conf_path}"
+  set_tx 900255 restricted_headers_extended "${RESTRICTED_HEADERS_EXTENDED}"
 fi
 
 # Block request if number of arguments is too high
