@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # The base images (FROM golang-base, httpd-base) are named build contexts that
 # docker-bake.hcl pins by digest. Build with bake.
@@ -70,7 +70,7 @@ RUN set -eux; \
     cp src/.libs/mod_coraza.so /usr/local/apache2/modules/
 
 ## Stage 3: Download CRS
-FROM debian:bookworm-slim AS crs-release
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS crs-release
 
 ARG CRS_VERSION="n/a"
 
