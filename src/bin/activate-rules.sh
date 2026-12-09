@@ -43,22 +43,23 @@ set_tx() {
   sed -z -E -i 's/#SecAction[^"]+"id:'"${1}"'.*\x27tx\.'"${2}"'=[^"]*\x27\"/SecAction \\\n  \"id:'"${1}"', \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:\x27tx.'"${2}"'='"${value}"'\x27\"/' "${setup_conf_path}"
 }
 
-# Paranoia Level
-sed -z -E -i 's/#SecAction[^"]+"id:900000.*tx\.paranoia_level=1\"/SecAction \\\n  \"id:900000, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:tx.paranoia_level='"${PARANOIA}"'\"/' "${setup_conf_path}"
-
 # Blocking Paranoia Level
 if [ -n "${BLOCKING_PARANOIA}" ]; then
   sed -z -E -i 's/#SecAction[^"]+"id:900000.*tx\.blocking_paranoia_level=1\"/SecAction \\\n  \"id:900000, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:tx.blocking_paranoia_level='"${BLOCKING_PARANOIA}"'\"/' "${setup_conf_path}"
 fi
 
-# Executing Paranoia Level
-if [ -n "${EXECUTING_PARANOIA}" ]; then
-  sed -z -E -i 's/#SecAction[^"]+"id:900001.*tx\.executing_paranoia_level=1\"/SecAction \\\n  \"id:900001, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:tx.executing_paranoia_level='"${EXECUTING_PARANOIA}"'\"/' "${setup_conf_path}"
-fi
-
-# Detection Paranoia Level
-if [ -n "${DETECTION_PARANOIA}" ]; then
-  sed -z -E -i 's/#SecAction[^"]+"id:900001.*tx\.detection_paranoia_level=1\"/SecAction \\\n  \"id:900001, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:tx.detection_paranoia_level='"${DETECTION_PARANOIA}"'\"/' "${setup_conf_path}"
+# Detection Paranoia Level. PARANOIA and EXECUTING_PARANOIA are older names
+# for it: CRS 4 has no tx.paranoia_level or tx.executing_paranoia_level.
+# DETECTION_PARANOIA wins. CRS denies every request (rule 901500) if the
+# detection level is below the blocking level, so it is raised to that.
+detection_paranoia="${DETECTION_PARANOIA:-${EXECUTING_PARANOIA:-${PARANOIA:-}}}"
+if [ -n "${detection_paranoia}" ]; then
+  blocking_paranoia="${BLOCKING_PARANOIA:-1}"
+  if [ "${detection_paranoia}" -lt "${blocking_paranoia}" ]; then
+    echo "Detection paranoia level ${detection_paranoia} is below BLOCKING_PARANOIA ${blocking_paranoia}, using ${blocking_paranoia}" >&2
+    detection_paranoia="${blocking_paranoia}"
+  fi
+  sed -z -E -i 's/#SecAction[^"]+"id:900001.*tx\.detection_paranoia_level=1\"/SecAction \\\n  \"id:900001, \\\n   phase:1, \\\n   nolog, \\\n   pass, \\\n   t:none, \\\n   setvar:tx.detection_paranoia_level='"${detection_paranoia}"'\"/' "${setup_conf_path}"
 fi
 
 # Enforce Body Processor URLENCODED

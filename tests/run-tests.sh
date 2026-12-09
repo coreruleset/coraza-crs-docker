@@ -458,6 +458,32 @@ wait_for_http "${ANOM}" || die "${ANOM_NAME} did not start serving"
 assert_status 200 "attack stays under a very high inbound threshold" \
   "${ANOM}" "/?search=%3Cscript%3Ealert%281%29%3C%2Fscript%3E"
 
+group "CRS paranoia levels (PARANOIA, DETECTION_PARANOIA, BLOCKING_PARANOIA)"
+
+# 942450 (hex encoding) is a critical PL2 rule. PARANOIA is the older name of
+# DETECTION_PARANOIA: CRS 4 has no tx.paranoia_level, so it must be written as
+# tx.detection_paranoia_level. Detected at PL2 but blocked at PL1, the request
+# passes.
+PL2_ATTACK="/?q=0x6164657266"
+start_waf paranoia PARANOIA=2
+PL_NAME="${WAF_NAME}"
+PL="${WAF_ENDPOINT}"
+wait_for_http "${PL}" || die "${PL_NAME} did not start serving"
+assert_exec "${PL_NAME}" \
+  "grep -q 'setvar:tx.detection_paranoia_level=2' /opt/coraza/config/crs-setup.conf" \
+  "PARANOIA sets the detection paranoia level"
+assert_status 200 "PL2 attack is detected but not blocked at BLOCKING_PARANOIA=1" \
+  "${PL}" "${PL2_ATTACK}"
+
+# A detection level below the blocking level makes CRS deny every request
+# (rule 901500), so the image raises it to the blocking level.
+start_waf paranoialow DETECTION_PARANOIA=1 BLOCKING_PARANOIA=2
+PLLOW_NAME="${WAF_NAME}"
+PLLOW="${WAF_ENDPOINT}"
+wait_for_http "${PLLOW}" || die "${PLLOW_NAME} did not start serving (rule 901500?)"
+assert_status 403 "PL2 attack is blocked at BLOCKING_PARANOIA=2" \
+  "${PLLOW}" "${PL2_ATTACK}"
+
 group "CRS HTTP policy lists (ALLOWED_*, RESTRICTED_*)"
 
 # Space-separated values must work with every CRS version: from 4.31.0 they
