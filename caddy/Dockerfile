@@ -1,8 +1,8 @@
-# Set Caddy release tag
-ARG CADDY_VERSION="2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b"
+# The base images (FROM caddy-builder, caddy-base) are named build contexts that
+# docker-bake.hcl pins by digest. Build with bake.
 
 # Use official Caddy builder image
-FROM caddy:${CADDY_VERSION}-builder AS builder-caddy
+FROM caddy-builder AS builder-caddy
 
 # Set coraza-caddy release tag to build against
 # Available tags are on the GitHub releases page here: https://github.com/corazawaf/coraza-caddy/tags
@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/go,id=caddy \
   xcaddy build --with github.com/corazawaf/coraza-caddy/v2@${CORAZA_CADDY_VERSION}
 
 # Use official caddy builder image to get Core Rule Set
-FROM caddy:${CADDY_VERSION}-builder AS builder-crs
+FROM caddy-builder AS builder-crs
 
 # Set OWASP ModSecurity core rule set release tag to check out
 # Available tags are on the GitHub releases page here: https://github.com/coreruleset/coreruleset/tags
@@ -72,7 +72,7 @@ RUN set -eux; \
   cp /var/tmp/owasp-crs/crs-setup.conf.example /opt/coraza/config/crs-setup.conf
 
 # Switch to official Caddy container
-FROM caddy:${CADDY_VERSION}
+FROM caddy-base
 
 # Add libcap to allow Caddy to bind to port 80/443 with a low privledged account
 # If this is not required it may be disabled (eg. if Caddy is listening on a high port)
