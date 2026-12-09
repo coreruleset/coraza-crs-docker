@@ -130,10 +130,10 @@ curl "http://localhost:8081/?id=1%20AND%201=1"
 
 | Variable | Default | Description |
 | - | - | - |
-| PARANOIA | `1` | CRS Paranoia Level for logging |
 | ANOMALY_INBOUND | `5` | Inbound anomaly score threshold |
 | ANOMALY_OUTBOUND | `4` | Outbound anomaly score threshold |
 | BLOCKING_PARANOIA | `1` | CRS Paranoia Level for blocking |
+| DETECTION_PARANOIA | `BLOCKING_PARANOIA` | CRS Paranoia Level for detection: rules up to this level run and are logged, but only those up to `BLOCKING_PARANOIA` add to the blocking score. A value below `BLOCKING_PARANOIA` is raised to it. `PARANOIA` and `EXECUTING_PARANOIA` are accepted as older names |
 | CRS_ENABLE_TEST_MARKER | (unset) | Set to `1` to add the marker rule (`id:999999`) used by the CRS regression tests. See [Running the CRS regression tests](#running-the-crs-regression-tests) |
 | ALLOWED_METHODS | CRS default | Space-separated list of allowed HTTP methods, e.g. `GET HEAD POST OPTIONS`. Converted to the pipe format (`\|GET\| \|HEAD\|`) that CRS 4.31.0 and later expect |
 | ALLOWED_HTTP_VERSIONS | CRS default | Space-separated list of allowed HTTP versions, e.g. `HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0`. Converted like `ALLOWED_METHODS` |
