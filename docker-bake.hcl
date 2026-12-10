@@ -71,7 +71,7 @@ variable "nginx-image" {
 
 variable "httpd-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959"
+    default = "2.4@sha256:4824ff345b79cc64bcbde06c90f01437cd1bf3bb017d50b407080c873a3a95a5"
 }
 
 
