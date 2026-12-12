@@ -33,7 +33,7 @@ variable "caddy-builder-image" {
 
 variable "coraza-caddy-version" {
     # renovate: depName=corazawaf/coraza-caddy datasource=github-releases
-    default = "v2.6.2"
+    default = "v2.7.0"
 }
 
 # Go build tags Coraza is compiled with, in every image (comma-separated).

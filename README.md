@@ -249,7 +249,7 @@ The following configuration paths are shared across all variants:
 | -------- | ------- | ----------- |
 | `CRS_VERSION` | `4.25.2` | OWASP CRS release version (LTS) |
 | `LIBCORAZA_VERSION` | `v1.8.1` | libcoraza release (nginx/apache variants) |
-| `CORAZA_CADDY_VERSION` | `v2.6.2` | coraza-caddy release (caddy variant) |
+| `CORAZA_CADDY_VERSION` | `v2.7.0` | coraza-caddy release (caddy variant) |
 | `CORAZA_NGINX_VERSION` | `0.23.0` | coraza-nginx release (nginx variant) |
 | `CORAZA_APACHE_VERSION` | `0.22.0` | coraza-apache release (apache variant) |
 | `CORAZA_BUILD_TAGS` | `coraza.rule.no_regex_multiline` | Go build tags Coraza is compiled with, comma-separated (all variants) |
