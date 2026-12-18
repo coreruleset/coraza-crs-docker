@@ -61,7 +61,7 @@ services:
         # renovate: depName=coreruleset-v4-lts packageName=coreruleset/coreruleset datasource=github-releases
         CRS_VERSION: "4.25.2"
         # renovate: depName=corazawaf/libcoraza datasource=github-releases
-        LIBCORAZA_VERSION: "v1.8.1"
+        LIBCORAZA_VERSION: "v1.8.2"
         # renovate: depName=corazawaf/coraza-nginx datasource=github-releases
         CORAZA_NGINX_VERSION: "0.23.0"
     depends_on:
@@ -91,7 +91,7 @@ services:
         # renovate: depName=coreruleset-v4-lts packageName=coreruleset/coreruleset datasource=github-releases
         CRS_VERSION: "4.25.2"
         # renovate: depName=corazawaf/libcoraza datasource=github-releases
-        LIBCORAZA_VERSION: "v1.8.1"
+        LIBCORAZA_VERSION: "v1.8.2"
         # renovate: depName=corazawaf/coraza-apache datasource=github-releases
         CORAZA_APACHE_VERSION: "0.22.0"
     depends_on:
