@@ -51,7 +51,7 @@ variable "golang-image" {
 
 variable "libcoraza-version" {
     # renovate: depName=corazawaf/libcoraza datasource=github-releases
-    default = "v1.8.1"
+    default = "v1.8.2"
 }
 
 variable "coraza-nginx-version" {
