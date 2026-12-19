@@ -28,7 +28,7 @@ variable "caddy-image" {
 
 variable "caddy-builder-image" {
     # renovate: depName=caddy datasource=docker
-    default = "2.11.9-builder@sha256:8e55b867a920d1aa86d7889e73a4e06740443d6d8d7c85580f648af860c6169c"
+    default = "2.11.9-builder@sha256:409a9e515de42fb07fda78ac23b0c37f75d6a039858c399cad3de5c1c97eeeeb"
 }
 
 variable "coraza-caddy-version" {
@@ -71,7 +71,7 @@ variable "nginx-image" {
 
 variable "httpd-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4@sha256:4824ff345b79cc64bcbde06c90f01437cd1bf3bb017d50b407080c873a3a95a5"
+    default = "2.4@sha256:b331fa0fc25d9362650f51e6476c6438c3d6964692341e29c1fb5e519c1ad376"
 }
 
 
