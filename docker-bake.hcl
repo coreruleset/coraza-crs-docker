@@ -1,7 +1,7 @@
 # docker-bake.hcl
 variable "crs-version" {
     # renovate: depName=coreruleset/coreruleset datasource=github-releases
-    default = "4.31.0"
+    default = "4.32.0"
 }
 
 variable "v4-lts-crs-version" {
@@ -51,7 +51,7 @@ variable "golang-image" {
 
 variable "libcoraza-version" {
     # renovate: depName=corazawaf/libcoraza datasource=github-releases
-    default = "v1.8.2"
+    default = "v1.9.0"
 }
 
 variable "coraza-nginx-version" {
@@ -61,7 +61,7 @@ variable "coraza-nginx-version" {
 
 variable "coraza-apache-version" {
     # renovate: depName=corazawaf/coraza-apache datasource=github-releases
-    default = "0.22.0"
+    default = "0.23.0"
 }
 
 variable "nginx-image" {
