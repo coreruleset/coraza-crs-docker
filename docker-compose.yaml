@@ -29,7 +29,7 @@ services:
         # renovate: depName=caddy datasource=docker
         caddy-base: "docker-image://caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7"
         # renovate: depName=caddy datasource=docker
-        caddy-builder: "docker-image://caddy:2.11.9-builder@sha256:8e55b867a920d1aa86d7889e73a4e06740443d6d8d7c85580f648af860c6169c"
+        caddy-builder: "docker-image://caddy:2.11.9-builder@sha256:409a9e515de42fb07fda78ac23b0c37f75d6a039858c399cad3de5c1c97eeeeb"
       args:
         # renovate: depName=coreruleset-v4-lts packageName=coreruleset/coreruleset datasource=github-releases
         CRS_VERSION: "4.25.2"
@@ -86,7 +86,7 @@ services:
         # renovate: depName=golang datasource=docker
         golang-base: "docker-image://golang:1.27@sha256:5f1b98fa02fe396ebce2a0227a0e08309e11792915b9dd2e1f71053d7e7e6666"
         # renovate: depName=httpd datasource=docker
-        httpd-base: "docker-image://httpd:2.4@sha256:4824ff345b79cc64bcbde06c90f01437cd1bf3bb017d50b407080c873a3a95a5"
+        httpd-base: "docker-image://httpd:2.4@sha256:1d8c9f08f254f0c26dd44956602919754ee47cc82290f6ab57ea8b89ee9490fc"
       args:
         # renovate: depName=coreruleset-v4-lts packageName=coreruleset/coreruleset datasource=github-releases
         CRS_VERSION: "4.25.2"
