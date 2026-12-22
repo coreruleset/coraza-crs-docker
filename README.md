@@ -247,7 +247,7 @@ The following configuration paths are shared across all variants:
 
 | Variable | Default | Description |
 | -------- | ------- | ----------- |
-| `CRS_VERSION` | `4.25.2` | OWASP CRS release version (LTS) |
+| `CRS_VERSION` | `4.25.3` | OWASP CRS release version (LTS) |
 | `LIBCORAZA_VERSION` | `v1.9.0` | libcoraza release (nginx/apache variants) |
 | `CORAZA_CADDY_VERSION` | `v2.7.1` | coraza-caddy release (caddy variant) |
 | `CORAZA_NGINX_VERSION` | `0.23.0` | coraza-nginx release (nginx variant) |
