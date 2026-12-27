@@ -54,7 +54,7 @@ services:
       # Base images, pinned like in docker-bake.hcl
       additional_contexts:
         # renovate: depName=golang datasource=docker
-        golang-base: "docker-image://golang:1.27@sha256:5f1b98fa02fe396ebce2a0227a0e08309e11792915b9dd2e1f71053d7e7e6666"
+        golang-base: "docker-image://golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a"
         # renovate: depName=nginxinc/nginx-unprivileged datasource=docker
         nginx-base: "docker-image://nginxinc/nginx-unprivileged:1.30.6@sha256:ec0f7ecb1fbd84959ac114e65fb36074ffc97d4d51db0f18ee925162d889dcef"
       args:
@@ -84,7 +84,7 @@ services:
       # Base images, pinned like in docker-bake.hcl
       additional_contexts:
         # renovate: depName=golang datasource=docker
-        golang-base: "docker-image://golang:1.27@sha256:5f1b98fa02fe396ebce2a0227a0e08309e11792915b9dd2e1f71053d7e7e6666"
+        golang-base: "docker-image://golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a"
         # renovate: depName=httpd datasource=docker
         httpd-base: "docker-image://httpd:2.4@sha256:1d8c9f08f254f0c26dd44956602919754ee47cc82290f6ab57ea8b89ee9490fc"
       args:
